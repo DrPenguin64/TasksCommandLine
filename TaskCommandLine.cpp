@@ -364,7 +364,7 @@ int main()
         std::getline(std::cin, _input);
 
         int asNumber;
-        
+
         if (parseNumber(_input, asNumber)) // succeeded
         {
             // Out of range
@@ -464,12 +464,6 @@ int main()
             //'move 0 0' or 'move "longname " 0'
             std::vector<std::string> out = myParse(_input);
 
-            /*
-            std::cout << "parsed:\n";
-            for (std::string s : out)
-            {
-                std::cout << s << ",";
-            }*/
             std::cout << "\n\n\n";
 
             if (out.size() != 3) { std::cout << "Invalid syntax.\n\n\n\n"; continue; }
@@ -495,6 +489,30 @@ int main()
             if (manager.indexInRange(indexOfTask) && manager.indexInRange(targetIndex)) manager.Move(indexOfTask, targetIndex);
             else { std::cout << "Error: index out of range.\n\n\n\n"; continue; }
         }
+        else if (str_StartsWith(_input, "setDue") || str_StartsWith(_input, "schedule"))
+        { // schedule [task
+            std::vector<std::string> out = myParse(_input);
+            if (out.size() != 3) { std::cout << "Invalid syntax. Use 'schedule [task|id] [duedate]'\n\n\n\n"; continue; }
+
+            int indexOfTask;
+            std::vector<int> _result = tryParseNumber(out[1]);
+            if (_result.size() == 2) indexOfTask = _result[1];
+            else
+            {
+                // its the desc
+                int _ind = manager.GetIndexOf(out[1]);
+                if (_ind == -1) { std::cout << "Invalid task name.\n\n\n\n"; continue; }
+                else {
+                    indexOfTask = _ind;
+                }
+            }
+            // Get the date
+            std::string _date = out[2];
+
+            manager.tasks[indexOfTask]->dueDate = _date;
+            std::cout << "Due date updated.\n";
+
+        }
         else if (str_StartsWith(_input, "saveas"))
         {
             std::vector<std::string> out = myParse(_input);
@@ -508,6 +526,36 @@ int main()
         {
             manager.SaveTo(savePath);
         }
+        else if (str_StartsWith(_input, "getpath") || _input == "path" || _input == "file" || _input == "fileName")
+        {
+            std::cout << "File path is " << savePath << "\n";
+            //manager.SaveTo(savePath);
+        }
+        else if (str_StartsWith(_input, "path"))
+        {
+            std::vector<std::string> out = myParse(_input);
+            if (out[1] == "=" || out[1] == "set" || out[1] == "setto")
+            {
+                savePath = out[2];
+                
+            }
+            else
+            {
+                savePath = out[1];
+                // todo check is valid path
+            }
+            WriteConfig();
+            std::cout << "File path set to " << savePath << ".\n";
+        }
+        else if (str_StartsWith(_input, "setpath"))
+        {
+            std::vector<std::string> out = myParse(_input);
+            if (out.size() != 2) { std::cout << "Invalid syntax. Use 'setpath [path.csv]'\n\n\n\n"; continue; }
+            savePath = out[1];
+            WriteConfig();
+            std::cout << "File path set to " << savePath << ".\n";
+            //manager.SaveTo(savePath);
+        }
         else if (str_StartsWith(_input, "load"))
         {
             std::vector<std::string> out = myParse(_input);
@@ -515,6 +563,20 @@ int main()
             manager.LoadFrom(out[1]);
 
         }
+        else if (str_StartsWith(_input, "help"))
+        {
+            std::cout << "-------------------------------------\n";
+            std::cout << "Commands:\n";
+            std::cout << "del [task|id]\n";
+            std::cout << "add [task]\n";
+            std::cout << "move [task|id] [ind]\n";
+
+            std::cout << "load [sometasks.csv]\n";
+            std::cout << "saveas [sometasks.csv]\n";
+            std::cout << "save\n";
+            std::cout << "-------------------------------------\n";
+        }
+        std::cout << "-------------------------------------\n\n\n";
     }
 
 
