@@ -1,12 +1,97 @@
 // TaskCommandLine.cpp : This file contains the 'main' function. Program execution begins and ends there.
 //
 
+#include <fstream> 
 #include <iostream>
 #include <vector>
 #include <fstream>
 #include <string>
 #include <chrono>
 #include <sstream>
+
+
+//todo: Load settings file, including savePath
+const std::string settingsPath = "tasks.config";
+std::string savePath = "save.csv";
+
+bool fileExists(const std::string& filename) {
+    std::ifstream file(filename);
+    return file.is_open();
+}
+
+std::vector<std::string> myParse(std::string s)
+{
+    std::vector<std::string> parsed;
+    bool writingQuote = false;
+    std::string current = "";
+    for (int i = 0; i < s.size(); i++)
+    {
+        char c = s[i];
+        if (c == '"' || c == '\'') // handle these
+        {
+            if (!writingQuote) { writingQuote = true; continue; }
+            else {//end word
+                writingQuote = false;
+                parsed.push_back(current);
+                current.clear();
+                continue;
+            }
+        }
+        else if ((c == ' ' || c==',') && !writingQuote) {
+            if (current != "") parsed.push_back(current);
+            current.clear(); continue;
+        }//endword
+        else if (i == s.size() - 1) { current += c; parsed.push_back(current); break; } // also end word
+
+        current += c;
+    }
+    return parsed;
+}
+
+
+void LoadConfig()
+{
+    std::string filename = settingsPath;
+    std::ifstream file(filename);
+
+    if (!file.is_open()) {
+        std::cerr << "Failed to open file.\n";
+        return;
+    }
+    std::string line;
+    int line_ct = 0;
+    while (std::getline(file, line)) {           // read line by line
+        std::vector<std::string> fields;
+        std::istringstream ss(line);
+        std::string field;
+        std::cout << "reading config...\n";
+        std::vector<std::string> _out = myParse(line);
+        //std::cout << _out[0] << " " << _out[1] << "\n";
+        if (_out[0] == "savePath") {
+            std::cout << "savePath set to " << _out[1] << "\n";
+            savePath = _out[1];
+        }
+    }
+    std::cout << "Config loaded.\n\n\n";
+    file.close();
+}
+
+void WriteConfig()
+{
+    std::string filename = settingsPath;
+
+    std::ofstream file(filename); // creates file if it doesn't exist
+    if (!file) {
+        std::cerr << "Failed to open config file for writing.\n";
+        return;
+    }
+
+    // write something
+    file << "savePath," << savePath << "\n";
+    
+    file.close();
+    std::cout << "Done.\n";
+}
 
 struct Task
 {
@@ -122,6 +207,93 @@ class TasksManager
 
         void PrintTomorrow();
 
+        void SaveTo(std::string path)
+        {
+            std::string filename = savePath;
+
+            if (fileExists(filename)) {
+                char choice;
+                std::cout << "File already exists. Overwrite? (y/n): ";
+                std::cin >> choice;
+                if (choice != 'y' && choice != 'Y') {
+                    std::cout << "Aborting.\n";
+                    return;
+                }
+            }
+            else {
+                //std::cout << "File does not exist. It will be created.\n";
+            }
+
+            std::ofstream file(filename); // creates file if it doesn't exist
+            if (!file) {
+                std::cerr << "Failed to open file for writing.\n";
+                return;
+            }
+
+            // write something
+            file << "index," << "description," << "dueDate\n";
+            for (int i = 0; i < tasks.size(); i++)
+            {
+                file << i << "," << tasks[i]->description << "," << tasks[i]->dueDate << "\n";
+            }
+            //this->
+            /*
+            file << "Name,Score,Level\n";
+            file << "Alice,100,5\n";
+            file << "Bob,200,7\n";
+            */
+
+            file.close();
+            std::cout << "Saved to " << path << ".\n";
+        }
+
+        void LoadFrom(std::string path)
+        {
+            std::string filename = path;
+            std::ifstream file(filename);
+
+            if (!file.is_open()) {
+                std::cerr << "Failed to open file.\n";
+                return;
+            }
+
+            this->tasks.clear();
+            std::string line;
+            int line_ct = 0;
+            while (std::getline(file, line)) {           // read line by line
+                std::vector<std::string> fields;
+                std::istringstream ss(line);
+                std::string field;
+                if (line_ct == 0) { line_ct += 1;  continue; }
+
+                // For making task
+                int _index;
+                std::string _desc, _dueDate, _dueTime;
+
+                int i = 0;
+
+                while (std::getline(ss, field, ',')) {   // split by comma
+                    fields.push_back(field);
+                }
+
+                // Example: print the fields
+                for (const auto& f : fields) {
+                    //std::cout << "[" << f << "] ";
+                    if (i == 0) { _index = i;}
+                    else if (i == 1) { _desc = f; }
+                    else if (i == 2) { _dueDate = f; }
+                    else if (i == 3) { _dueTime = f; }
+                    i++;
+                }
+                //std::cout << "\n";
+                // create object
+                this->CreateTask(_desc, _dueDate, _dueTime);
+                line_ct++;
+            }
+            std::cout << "Loaded.\n\n\n";
+            file.close();
+        }
+
 };
 
 // returns succeeeded? (1 if true), number
@@ -176,49 +348,13 @@ std::vector<std::string> splitBy(std::string line, std::string _splitby)
 }
 
 // 
-std::vector<std::string> myParse(std::string s)
-{
-    std::vector<std::string> parsed;
-    bool writingQuote = false;
-    std::string current = "";
-    for (int i = 0; i < s.size(); i++)
-    {
-        char c = s[i];
-        if (c == '"' || c == '\'') // handle these
-        {
-            if (!writingQuote) { writingQuote = true; continue; }
-            else {//end word
-                writingQuote = false;
-                parsed.push_back(current);
-                current.clear();
-                continue;
-            }
-        }
-        else if (c == ' ' && !writingQuote) { 
-            if (current != "") parsed.push_back(current); 
-            current.clear(); continue;
-        }//endword
-        else if (i == s.size() - 1) { current += c; parsed.push_back(current); break; } // also end word
-
-        current += c;
-    }
-    return parsed;
-}
 
 int main()
 {
-    /*std::ofstream file("output.txt");  // opens (and truncates) the file
-
-    if (!file) {
-        // failed to open
-        return 1;
-    }*/
 
     TasksManager manager;
-    manager.CreateTask("Kill myself");
-    manager.CreateTask("Kill myself again");
-    manager.CreateTask("Kill myself a third time");
-    manager.CreateTask("Kill myself a fourth time");
+    LoadConfig();
+    manager.LoadFrom(savePath);
 
     while (true)
     {
@@ -320,7 +456,7 @@ int main()
             else
             {
                 manager.CreateTask(_input.substr(index + 1, _input.size()));
-                std::cout << "Task '" << _input.substr(index + 1, _input.size()) << " added.\n";
+                std::cout << "Task '" << _input.substr(index + 1, _input.size()) << "' added.\n";
             }
         }
         else if (str_StartsWith(_input, "order") || str_StartsWith(_input, "move"))
@@ -358,6 +494,26 @@ int main()
 
             if (manager.indexInRange(indexOfTask) && manager.indexInRange(targetIndex)) manager.Move(indexOfTask, targetIndex);
             else { std::cout << "Error: index out of range.\n\n\n\n"; continue; }
+        }
+        else if (str_StartsWith(_input, "saveas"))
+        {
+            std::vector<std::string> out = myParse(_input);
+            if (out.size() != 2) {std::cout << "Invalid syntax. Use 'saveas [path.csv]'\n\n\n\n"; continue;}
+            manager.SaveTo(out[1]);
+            savePath = out[1];
+            // Update config
+            WriteConfig();
+        }
+        else if (str_StartsWith(_input, "save"))
+        {
+            manager.SaveTo(savePath);
+        }
+        else if (str_StartsWith(_input, "load"))
+        {
+            std::vector<std::string> out = myParse(_input);
+            if (out.size() != 2) { std::cout << "Invalid syntax. Use 'load [path.csv]'\n\n\n\n"; continue; }
+            manager.LoadFrom(out[1]);
+
         }
     }
 
