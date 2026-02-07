@@ -150,6 +150,15 @@ class TasksManager
             tasks.erase(tasks.begin() + index);
         }
 
+        void Clear()
+        {
+            for (int i = 0; i < this->tasks.size(); i++)
+            {
+                delete tasks[i]; // destroy the Task
+            }
+            tasks.clear();
+        }
+
         bool TryDeleteTask(std::string desc)
         {
             //std::cout << "try delete for:\n";
@@ -360,7 +369,7 @@ int main()
     {
         manager.DisplayTasks();
         std::string _input;
-        std::cout << "\n\n";
+        std::cout << "\n";
         std::getline(std::cin, _input);
 
         int asNumber;
@@ -576,7 +585,18 @@ int main()
             std::cout << "save\n";
             std::cout << "-------------------------------------\n";
         }
-        std::cout << "-------------------------------------\n\n\n";
+        else if (_input == "clear")
+        {
+            manager.Clear();
+        }
+        else // assume add
+        {
+            if (_input == "" || _input == " ") continue;
+            manager.CreateTask(_input);
+            //std::cout << "Task '" << _input << "' added.\n";
+        }
+        //std::getline(std::cin, _input);
+        //std::cout << "-------------------------------------\n\n\n";
     }
 
 
